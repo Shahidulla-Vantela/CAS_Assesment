@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrangeHRM Automation Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 OrangeHRM Automation Dashboard</h1>
+        
+        <div class="dashboard">
+            <!-- Input Form Card -->
+            <div class="card">
+                <h2>📝 Automation Input</h2>
+                <form id="automationForm">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" placeholder="Enter username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" placeholder="Enter password" required>
+                    </div>
+                    <hr style="margin: 20px 0; border: 1px solid #eee;">
+                    <div class="form-group">
+                        <label for="firstName">Employee First Name</label>
+                        <input type="text" id="firstName" name="firstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Employee Last Name</label>
+                        <input type="text" id="lastName" name="lastName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="employeeId">Employee ID</label>
+                        <input type="text" id="employeeId" name="employeeId" required>
+                    </div>
+                    <button type="submit" class="btn" id="submitBtn">🚀 Run Automation</button>
+                </form>
+            </div>
+
+            <!-- Results Card -->
+            <div class="card">
+                <h2>📊 Automation Results</h2>
+                
+                <div id="statusBox" class="status-box"></div>
+                
+                <div id="insertedEmployee" class="result-section" style="display: none;">
+                    <h3>✅ Inserted Employee Details</h3>
+                    <div class="employee-details">
+                        <p><strong>First Name:</strong> <span id="resultFirstName"></span></p>
+                        <p><strong>Last Name:</strong> <span id="resultLastName"></span></p>
+                        <p><strong>Employee ID:</strong> <span id="resultEmployeeId"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Card -->
+            <div class="card">
+                <h2>📋 Automation Logs</h2>
+                <div id="logsBox" class="logs-box">
+                    <p>Waiting for automation to start...</p>
+                </div>
+            </div>
+
+            <!-- Employee Table Card -->
+            <div class="card">
+                <h2>👥 Extracted Employee Data</h2>
+                <div id="employeeTableContainer">
+                    <p style="color: #888;">Employee data will appear here after automation.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('automationForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusBox = document.getElementById('statusBox');
+        const logsBox = document.getElementById('logsBox');
+        const insertedEmployee = document.getElementById('insertedEmployee');
+        const employeeTableContainer = document.getElementById('employeeTableContainer');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Running Automation...';
+            statusBox.className = 'status-box loading';
+            statusBox.textContent = 'Automation in progress. Please wait...';
+            logsBox.innerHTML = '<p>Starting automation...</p>';
+            insertedEmployee.style.display = 'none';
+            
+            const formData = {
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+                first_name: document.getElementById('firstName').value,
+                last_name: document.getElementById('lastName').value,
+                employee_id: document.getElementById('employeeId').value
+            };
+
+            try {
+                const response = await fetch('/automate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    statusBox.className = 'status-box success';
+                    statusBox.textContent = '✅ Automation completed successfully!';
+                    
+                    // Display inserted employee details
+                    document.getElementById('resultFirstName').textContent = result.inserted_employee.first_name;
+                    document.getElementById('resultLastName').textContent = result.inserted_employee.last_name;
+                    document.getElementById('resultEmployeeId').textContent = result.inserted_employee.employee_id;
+                    insertedEmployee.style.display = 'block';
+                    
+                    // Display employee table
+                    if (result.employee_list && result.employee_list.length > 0) {
+                        let tableHTML = '<table class="employee-table"><thead><tr>';
+                        const headers = Object.keys(result.employee_list[0]);
+                        headers.forEach(h => tableHTML += `<th>${h}</th>`);
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        result.employee_list.forEach(emp => {
+                            tableHTML += '<tr>';
+                            headers.forEach(h => tableHTML += `<td>${emp[h] || ''}</td>`);
+                            tableHTML += '</tr>';
+                        });
+                        tableHTML += '</tbody></table>';
+                        employeeTableContainer.innerHTML = tableHTML;
+                    }
+                } else {
+                    statusBox.className = 'status-box error';
+                    statusBox.textContent = '❌ Automation failed: ' + result.error;
+                }
+
+                // Display logs
+                if (result.logs && result.logs.length > 0) {
+                    logsBox.innerHTML = result.logs.map(log => `<p>${log}</p>`).join('');
+                }
+
+            } catch (error) {
+                statusBox.className = 'status-box error';
+                statusBox.textContent = '❌ Error: ' + error.message;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Run Automation';
+            }
+        });
+    </script>
+</body>
+</html>

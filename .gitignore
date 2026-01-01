@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+
+# Logs
+logs/
+
+# Output CSV files (keep one sample manually if needed)
+output/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
